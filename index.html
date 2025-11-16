@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suivi Membre - Salle de Sport</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 🔒 Écran de mot de passe -->
+  <div class="lock-wrapper" id="lockScreen">
+    <div class="lock-card">
+      <h1>🔒 Accès au suivi</h1>
+      <p>Entrez votre code d'accès pour consulter votre suivi.</p>
+
+      <p class="small-text" style="margin-top:6px; margin-bottom:4px;">
+        <strong>Code = Téléphone + Âge</strong><br />
+        Exemple : <code>0661112540</code> (téléphone) + <code>24</code> (âge) → 
+        <strong>066111254024</strong>
+      </p>
+
+      <input
+        type="password"
+        id="pinInput"
+        maxlength="20"
+        placeholder="Téléphone + âge (ex : 066111254024)"
+      />
+
+      <button id="unlockBtn" class="btn" style="margin-top:10px;">
+        Déverrouiller
+      </button>
+
+      <p id="pinError" class="small-text" style="color:#f97373;display:none;margin-top:8px;">
+        Code incorrect. Vérifiez le numéro de téléphone et l'âge.
+      </p>
+    </div>
+  </div>
+
+  <!-- 🧾 Application (cachée tant que non déverrouillée) -->
+  <div class="page-wrapper" id="appWrapper" style="display:none;">
+    <div class="container">
+      <header class="header">
+        <div class="header-row">
+          <h1>👁️ Suivi de votre compte</h1>
+          <button id="logoutBtn" class="btn btn-secondary">
+            🚪 Sortir
+          </button>
+        </div>
+        <p>Consultez vos paiements, votre solde et vos cours.</p>
+      </header>
+
+      <!-- Zone d'alerte -->
+      <div id="alertContainer"></div>
+
+      <!-- Loader global -->
+      <div id="globalLoading" class="loading" style="display:none;">
+        <div class="spinner"></div>
+        <p>Chargement des données...</p>
+      </div>
+
+      <!-- Résultats pour le membre connecté -->
+      <section id="memberResult" style="display:none;">
+        <div id="memberInfo" class="card"></div>
+        <div id="memberMonthSummary" class="card"></div>
+        <div id="memberPayments" class="card"></div>
+        <div id="memberClasses" class="card"></div>
+      </section>
+
+      <footer class="footer">
+        <p>© <span id="year"></span> Salle de Sport – Suivi Membre</p>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
