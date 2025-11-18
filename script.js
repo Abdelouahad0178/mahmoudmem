@@ -10,7 +10,7 @@ import {
   orderBy,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
-// ⚠️ Même config que ton autre projet
+// ⚠️ Même config que ton autre projet (MAHMOUD / salle de sport)
 const firebaseConfig = {
   apiKey: "AIzaSyDxQ9bBoG1LD4uGs4ylRZXiptKqzdhpgnQ",
   authDomain: "sallesporti.firebaseapp.com",
@@ -60,10 +60,6 @@ function getCurrentMonthKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function normalizePhone(phone) {
-  return (phone || "").replace(/\s+/g, "").trim();
-}
-
 function getStatusText(status) {
   const map = {
     paid: "Payé",
@@ -83,7 +79,7 @@ function getMethodText(method) {
   return map[method] || method || "";
 }
 
-// Prix de l’abonnement du membre (sport)
+// Prix de l’abonnement du membre (selon son sport)
 function getMemberPrice(memberId) {
   const member = members.find((m) => m.id === memberId);
   if (!member) return 0;
@@ -94,6 +90,9 @@ function getMemberPrice(memberId) {
 }
 
 // Balance d’un membre pour un mois donné
+// 🔹 price  = frais mensuel
+// 🔹 paid   = avance du mois (somme des paiements "paid" sur ce mois)
+// 🔹 remaining = frais - avance (jamais négatif)
 function getMemberMonthBalance(memberId, month) {
   const price = getMemberPrice(memberId);
 
@@ -207,12 +206,12 @@ function renderMemberDetail(member) {
     (c) => (c.sport || "") === (member.sport || "")
   );
 
-  // Infos de base
+  // Infos de base (sans email, avec code membre)
   infoDiv.innerHTML = `
     <h3>👤 Informations du membre</h3>
+    <p><strong>Code membre :</strong> ${member.code || "N/A"}</p>
     <p><strong>Nom :</strong> ${member.name || "N/A"}</p>
     <p><strong>Téléphone :</strong> ${member.phone || "N/A"}</p>
-    <p><strong>Email :</strong> ${member.email || "N/A"}</p>
     <p><strong>Sport :</strong> ${member.sport || "N/A"}</p>
     <p><strong>Âge :</strong> ${member.age ?? "N/A"} ans</p>
     <p><strong>Date d'inscription :</strong> ${
@@ -227,14 +226,16 @@ function renderMemberDetail(member) {
     </p>
   `;
 
-  // Résumé du mois courant
+  // Résumé du mois courant (frais - avance = solde)
   summaryDiv.innerHTML = `
     <h3>📅 Situation pour ${currentMonthLabel}</h3>
-    <p><strong>Prix de l'abonnement :</strong> ${balance.price.toFixed(
+    <p><strong>Frais mensuels (abonnement) :</strong> ${balance.price.toFixed(
       2
     )} MAD</p>
-    <p><strong>Total payé ce mois :</strong> ${balance.paid.toFixed(2)} MAD</p>
-    <p><strong>Solde à payer ce mois :</strong> 
+    <p><strong>Avance payée ce mois :</strong> ${balance.paid.toFixed(
+      2
+    )} MAD</p>
+    <p><strong>Solde à payer ce mois (frais - avance) :</strong> 
       <span class="big-red">
         ${balance.remaining.toFixed(2)} MAD
       </span>
@@ -302,7 +303,7 @@ function renderMemberDetail(member) {
     ${paymentsHtml}
   `;
 
-  // Cours
+  // Cours liés au sport du membre
   let classesHtml = "";
   if (!memberClasses.length) {
     classesHtml = `<p style="color:#6b7280;">Aucun cours trouvé pour le sport de ce membre.</p>`;
@@ -333,7 +334,7 @@ function renderMemberDetail(member) {
 }
 
 // =====================================
-// GESTION DU "MOT DE PASSE" (TÉL + ÂGE)
+// GESTION DU "MOT DE PASSE" = CODE MEMBRE
 // =====================================
 async function handleUnlock() {
   const input = $("pinInput");
@@ -343,14 +344,13 @@ async function handleUnlock() {
   const rawCode = input.value.trim();
   if (!rawCode) {
     if (errorEl) {
-      errorEl.textContent =
-        "Veuillez saisir votre code (téléphone + âge).";
+      errorEl.textContent = "Veuillez saisir votre code membre.";
       errorEl.style.display = "block";
     }
     return;
   }
 
-  // Charger toutes les données (membres, etc.)
+  // Charger les données Firestore
   await loadAllData();
 
   if (!members.length) {
@@ -362,21 +362,22 @@ async function handleUnlock() {
     return;
   }
 
-  // Chercher un membre dont téléphone+âge = code saisi
-  const code = rawCode.replace(/\s+/g, ""); // on enlève les espaces au cas où
+  // On normalise le code : sans espaces, en MAJUSCULES
+  const code = rawCode.replace(/\s+/g, "").toUpperCase();
 
+  // Chercher un membre dont le champ "code" correspond
   const member = members.find((m) => {
-    const phoneNorm = normalizePhone(m.phone);
-    const ageStr = m.age != null ? String(m.age) : "";
-    if (!phoneNorm || !ageStr) return false;
-    const expectedCode = phoneNorm + ageStr;
-    return expectedCode === code;
+    const memberCode = (m.code || "")
+      .toString()
+      .replace(/\s+/g, "")
+      .toUpperCase();
+    return memberCode && memberCode === code;
   });
 
   if (!member) {
     if (errorEl) {
       errorEl.textContent =
-        "Code incorrect. Vérifiez que le téléphone et l'âge correspondent exactement.";
+        "Code incorrect. Vérifiez votre code ou contactez la salle.";
       errorEl.style.display = "block";
     }
     return;
@@ -403,7 +404,7 @@ function unlockApp(member) {
   renderMemberDetail(member);
 }
 
-// 🔚 Bouton Sortir = retour à la page mot de passe
+// 🔚 Bouton Sortir = retour à l'écran de code membre
 function handleLogout() {
   const lockScreen = $("lockScreen");
   const appWrapper = $("appWrapper");
@@ -449,4 +450,16 @@ document.addEventListener("DOMContentLoaded", () => {
   if (logoutBtn) {
     logoutBtn.addEventListener("click", handleLogout);
   }
+});
+// 🔒 Désactiver le clic droit sur toute la page
+document.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+});
+
+// (optionnel) Bloquer aussi quelques raccourcis courants
+document.addEventListener('keydown', (event) => {
+    // Ctrl+U (voir le code source), Ctrl+S (enregistrer), Ctrl+P (imprimer)
+    if (event.ctrlKey && ['u', 's', 'p'].includes(event.key.toLowerCase())) {
+        event.preventDefault();
+    }
 });
